@@ -161,7 +161,7 @@ export default function Home() {
       <main className="mx-auto w-full max-w-4xl px-5 py-10">
         <div className="flex flex-col gap-2">
           <h1 className="text-3xl font-extrabold tracking-tight text-black dark:text-zinc-50">
-            Multi-Agent Engineering
+            Multi-Agent Engineering for Smart Home Designs
           </h1>
           <p className="text-zinc-600 dark:text-zinc-400">
             Chat with the Facilitator in real time. Then generate Planner / Engineer / Safety.
