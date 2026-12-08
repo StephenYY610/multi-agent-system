@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { ASTRA_MODELS, DEFAULT_MODEL, isAstraModel } from "./models";
 
 type Stage = "facilitator" | "planner" | "engineer" | "safety";
 
@@ -70,7 +71,10 @@ export default function Home() {
     "Type here"
   );
 
-  const [model, setModel] = useState("gpt-5.1");
+  const [selectedModel, setSelectedModel] = useState(DEFAULT_MODEL);
+  const [customModel, setCustomModel] = useState("");
+  const model = selectedModel === "custom" ? customModel.trim() : selectedModel;
+  const isAstra = isAstraModel(model);
   const [temperature, setTemperature] = useState(0.3);
 
   const [stage, setStage] = useState<Stage>("facilitator");
@@ -131,7 +135,7 @@ export default function Home() {
 
   async function sendAndGetFacilitatorReply() {
     const msg = studentMsg.trim();
-    if (!msg) return;
+    if (!msg || !model) return;
 
     const studentMessage: Msg = { role: "student", content: msg };
     const nextMessages = [...messages, studentMessage];
@@ -190,20 +194,36 @@ export default function Home() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
-              <label className="text-sm font-extrabold text-black dark:text-zinc-50">Model</label>
-              <input
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-                className="rounded-xl border border-black/10 bg-transparent px-3 py-2 text-black outline-none focus:ring-2 focus:ring-black/10 dark:border-white/15 dark:text-zinc-50 dark:focus:ring-white/10"
-              />
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">Example: gpt-5.1</p>
+              <label htmlFor="model" className="text-sm font-extrabold text-black dark:text-zinc-50">Model</label>
+              <select
+                id="model"
+                value={selectedModel}
+                onChange={(e) => setSelectedModel(e.target.value)}
+                className="rounded-xl border border-black/10 bg-white px-3 py-2 text-black dark:border-white/15 dark:bg-black dark:text-zinc-50"
+              >
+                <option value={DEFAULT_MODEL}>GPT-5.1</option>
+                {ASTRA_MODELS.map(({ id, label }) => (
+                  <option key={id} value={id}>{label}</option>
+                ))}
+                <option value="custom">Custom model…</option>
+              </select>
+              {selectedModel === "custom" && (
+                <input
+                  aria-label="Custom model ID"
+                  placeholder="Enter model ID"
+                  value={customModel}
+                  onChange={(e) => setCustomModel(e.target.value)}
+                  className="rounded-xl border border-black/10 bg-transparent px-3 py-2 text-black dark:border-white/15 dark:text-zinc-50"
+                />
+              )}
             </div>
 
             <div className="grid gap-2">
               <label className="text-sm font-extrabold text-black dark:text-zinc-50">
-                Temperature: {temperature}
+                Temperature: {isAstra ? "Model default" : temperature}
               </label>
               <input
+                disabled={isAstra}
                 type="range"
                 min={0}
                 max={1}
@@ -212,7 +232,9 @@ export default function Home() {
                 onChange={(e) => setTemperature(Number(e.target.value))}
                 className="w-full"
               />
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">Lower = simpler</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                {isAstra ? "Astra uses its default temperature." : "Lower = simpler"}
+              </p>
             </div>
           </div>
 
@@ -228,7 +250,7 @@ export default function Home() {
             <button
               onClick={goNext}
               className="inline-flex h-11 items-center justify-center rounded-full bg-black px-5 font-semibold text-white transition disabled:opacity-60 dark:bg-zinc-50 dark:text-black"
-              disabled={loading || stage === "safety"}
+              disabled={loading || !model || stage === "safety"}
             >
               {stage === "facilitator"
                 ? "Next: Planner"
@@ -275,7 +297,7 @@ export default function Home() {
               <button
                 onClick={sendAndGetFacilitatorReply}
                 className="inline-flex h-11 items-center justify-center rounded-full bg-black px-5 font-semibold text-white transition disabled:opacity-60 dark:bg-zinc-50 dark:text-black"
-                disabled={loading}
+                disabled={loading || !model}
               >
                 {loading ? "..." : "Send"}
               </button>

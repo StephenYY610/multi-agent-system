@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { DEFAULT_MODEL, isAstraModel } from "../../models";
 
 type Stage = "facilitator" | "planner" | "engineer" | "safety";
 
@@ -229,7 +230,7 @@ async function callOpenAI(args: {
 }) {
   const completion = await client.chat.completions.create({
     model: args.model,
-    temperature: args.temperature,
+    ...(isAstraModel(args.model) ? {} : { temperature: args.temperature }),
     messages: [{ role: "system", content: args.system }, ...args.messages],
   });
 
@@ -248,7 +249,7 @@ export async function POST(req: Request) {
     const title = String(body.title ?? "").trim();
     const brief = String(body.brief ?? "").trim();
 
-    const model = String(body.model ?? "gpt-5.1");
+    const model = String(body.model ?? DEFAULT_MODEL);
     const temperature = Number(body.temperature ?? 0.3);
 
     const msgs = body.messages ?? [];
