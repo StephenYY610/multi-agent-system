@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ASTRA_MODELS, DEFAULT_MODEL, isAstraModel } from "./models";
@@ -26,50 +26,24 @@ type ApiResponse = {
   error?: string;
 };
 
+const stages = [
+  { id: "facilitator", name: "Facilitator" },
+  { id: "planner", name: "Planner" },
+  { id: "engineer", name: "Engineer" },
+  { id: "safety", name: "Safety" },
+] as const;
+
 function MarkdownBlock({ text }: { text: string }) {
-  return (
-    <div
-      className={[
-        "mt-3 text-zinc-800 dark:text-zinc-200",
-        "leading-7",
-        // Force bullets to show
-        "[&>ul]:list-disc [&>ul]:pl-6 [&>ul]:my-4",
-        "[&>ol]:list-decimal [&>ol]:pl-6 [&>ol]:my-4",
-        "[&>ul>li]:my-2 [&>ol>li]:my-2",
-        // Spacing for text and headings
-        "[&>p]:my-3",
-        "[&>h2]:mt-6 [&>h2]:mb-2 [&>h2]:text-xl [&>h2]:font-extrabold",
-        "[&>h3]:mt-5 [&>h3]:mb-2 [&>h3]:text-lg [&>h3]:font-bold",
-        // Code block readability
-        "[&>pre]:my-4 [&>pre]:rounded-xl [&>pre]:p-4 [&>pre]:overflow-auto",
-        "[&>pre]:bg-zinc-950 [&>pre]:text-zinc-100",
-        "[&>code]:px-1 [&>code]:py-0.5 [&>code]:rounded-md",
-        "[&>code]:bg-zinc-100 [&>code]:text-zinc-900",
-        "dark:[&>code]:bg-white/10 dark:[&>code]:text-zinc-50",
-        // Strong text
-        "[&_strong]:font-extrabold",
-      ].join(" ")}
-    >
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
-    </div>
-  );
+  return <div className="markdown"><ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown></div>;
 }
 
-function Card({ title, text }: { title: string; text?: string }) {
-  if (!text) return null;
-  return (
-    <section className="rounded-2xl border border-black/10 bg-white p-5 shadow-sm dark:border-white/15 dark:bg-black">
-      <h2 className="text-lg font-extrabold text-black dark:text-zinc-50">{title}</h2>
-      <MarkdownBlock text={text} />
-    </section>
-  );
+function Mark() {
+  return <span className="mark" aria-hidden="true"><i /><i /><i /></span>;
 }
 
 export default function Home() {
   const [title, setTitle] = useState("");
-  const [brief, setBrief] = useState(
-    "Type here"
-  );
+  const [brief, setBrief] = useState("");
 
   const [selectedModel, setSelectedModel] = useState(DEFAULT_MODEL);
   const [customModel, setCustomModel] = useState("");
@@ -84,12 +58,7 @@ export default function Home() {
   const [studentMsg, setStudentMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const stageTitle = useMemo(() => {
-    if (stage === "facilitator") return "🗣️ Facilitator (Live Chat)";
-    if (stage === "planner") return "🧭 Planner";
-    if (stage === "engineer") return "🔧 Engineer";
-    return "⚠️ Safety";
-  }, [stage]);
+  const stageIndex = stages.findIndex((item) => item.id === stage);
 
   function resetAll() {
     setStage("facilitator");
@@ -160,157 +129,104 @@ export default function Home() {
     await callStage(next);
   }
 
+  const nextStage = stages[stageIndex + 1];
+
   return (
-    <div className="min-h-screen bg-zinc-50 font-sans dark:bg-black">
-      <main className="mx-auto w-full max-w-4xl px-5 py-10">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-extrabold tracking-tight text-black dark:text-zinc-50">
-            Multi-Agent Engineering for Smart Home Designs
-          </h1>
-          <p className="text-zinc-600 dark:text-zinc-400">
-            Chat with the Facilitator in real time. Then generate Planner / Engineer / Safety.
-          </p>
+    <main className="studio">
+      <header className="masthead">
+        <a className="brand" href="#top"><Mark />Multi-Agent Engineering</a>
+        <nav aria-label="Workspace navigation">
+          <a href="#project">Project</a>
+          <a href="#conversation">Conversation</a>
+          {Object.values(outputs).some(Boolean) && <a href="#reports">Reports</a>}
+        </nav>
+      </header>
+
+      <section className="hero" id="top" aria-labelledby="studio-title">
+        <div className="hero-copy">
+          <h1 id="studio-title">Smart home<br /><em>design studio.</em></h1>
+          <p>Develop your smart home concept with a facilitator, planner, engineer, and safety reviewer.</p>
         </div>
+        <div className="drawing" aria-hidden="true" />
+      </section>
 
-        <div className="mt-8 grid gap-4 rounded-2xl border border-black/10 bg-white p-5 shadow-sm dark:border-white/15 dark:bg-black">
-          <div className="grid gap-2">
-            <label className="text-sm font-extrabold text-black dark:text-zinc-50">Project Title</label>
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="rounded-xl border border-black/10 bg-transparent px-3 py-2 text-black outline-none focus:ring-2 focus:ring-black/10 dark:border-white/15 dark:text-zinc-50 dark:focus:ring-white/10"
-            />
+      <ol className="workflow" aria-label="Design stages">
+        {stages.map((item, i) => (
+          <li key={item.id} aria-current={stage === item.id ? "step" : undefined} className={i < stageIndex ? "completed" : ""}>
+            <span className="stage-dot" aria-hidden="true">{i < stageIndex ? "✓" : ""}</span>{item.name}
+          </li>
+        ))}
+      </ol>
+
+      <div className="workspace">
+        <section className="panel settings" id="project" aria-labelledby="project-heading">
+          <h2 id="project-heading">Project brief</h2>
+          <div className="field">
+            <label htmlFor="project-title">Project title</label>
+            <input id="project-title" placeholder="Name your project" value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
-
-          <div className="grid gap-2">
-            <label className="text-sm font-extrabold text-black dark:text-zinc-50">Project Brief</label>
-            <textarea
-              value={brief}
-              onChange={(e) => setBrief(e.target.value)}
-              rows={5}
-              className="rounded-xl border border-black/10 bg-transparent px-3 py-2 text-black outline-none focus:ring-2 focus:ring-black/10 dark:border-white/15 dark:text-zinc-50 dark:focus:ring-white/10"
-            />
+          <div className="field">
+            <label htmlFor="brief">Design brief</label>
+            <textarea id="brief" placeholder="What should your device do, and who will use it?" rows={4} value={brief} onChange={(e) => setBrief(e.target.value)} />
           </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <label htmlFor="model" className="text-sm font-extrabold text-black dark:text-zinc-50">Model</label>
-              <select
-                id="model"
-                value={selectedModel}
-                onChange={(e) => setSelectedModel(e.target.value)}
-                className="rounded-xl border border-black/10 bg-white px-3 py-2 text-black dark:border-white/15 dark:bg-black dark:text-zinc-50"
-              >
+          <div className="model-settings">
+            <div className="field">
+              <label htmlFor="model">Model</label>
+              <select id="model" value={selectedModel} onChange={(e) => setSelectedModel(e.target.value)}>
                 <option value={DEFAULT_MODEL}>GPT-5.1</option>
-                {ASTRA_MODELS.map(({ id, label }) => (
-                  <option key={id} value={id}>{label}</option>
-                ))}
+                {ASTRA_MODELS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
                 <option value="custom">Custom model…</option>
               </select>
-              {selectedModel === "custom" && (
-                <input
-                  aria-label="Custom model ID"
-                  placeholder="Enter model ID"
-                  value={customModel}
-                  onChange={(e) => setCustomModel(e.target.value)}
-                  className="rounded-xl border border-black/10 bg-transparent px-3 py-2 text-black dark:border-white/15 dark:text-zinc-50"
-                />
-              )}
+              {selectedModel === "custom" && <input aria-label="Custom model ID" placeholder="Enter model ID" value={customModel} onChange={(e) => setCustomModel(e.target.value)} />}
             </div>
-
-            <div className="grid gap-2">
-              <label className="text-sm font-extrabold text-black dark:text-zinc-50">
-                Temperature: {isAstra ? "Model default" : temperature}
-              </label>
-              <input
-                disabled={isAstra}
-                type="range"
-                min={0}
-                max={1}
-                step={0.1}
-                value={temperature}
-                onChange={(e) => setTemperature(Number(e.target.value))}
-                className="w-full"
-              />
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {isAstra ? "Astra uses its default temperature." : "Lower = simpler"}
-              </p>
+            <div className="field">
+              <label htmlFor="temperature">Temperature <output htmlFor="temperature">{isAstra ? "Default" : temperature.toFixed(1)}</output></label>
+              <input id="temperature" type="range" min={0} max={1} step={0.1} disabled={isAstra} value={temperature} onChange={(e) => setTemperature(Number(e.target.value))} aria-describedby="temperature-hint" />
+              <small id="temperature-hint">{isAstra ? "Astra uses its model default." : "Lower values give simpler responses."}</small>
             </div>
           </div>
+        </section>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <button
-              onClick={resetAll}
-              className="inline-flex h-11 items-center justify-center rounded-full border border-black/10 bg-transparent px-5 font-semibold text-black transition hover:bg-black/5 dark:border-white/15 dark:text-zinc-50 dark:hover:bg-white/10"
-              disabled={loading}
-            >
-              Reset
-            </button>
-
-            <button
-              onClick={goNext}
-              className="inline-flex h-11 items-center justify-center rounded-full bg-black px-5 font-semibold text-white transition disabled:opacity-60 dark:bg-zinc-50 dark:text-black"
-              disabled={loading || !model || stage === "safety"}
-            >
-              {stage === "facilitator"
-                ? "Next: Planner"
-                : stage === "planner"
-                ? "Next: Engineer"
-                : stage === "engineer"
-                ? "Next: Safety"
-                : "Done"}
+        <section className="panel conversation" id="conversation" aria-labelledby="conversation-heading">
+          <div className="panel-head">
+            <h2 id="conversation-heading">Conversation</h2>
+            <span className="agent-name">Facilitator</span>
+          </div>
+          <div className="thread" role="log" aria-label="Conversation messages">
+            {messages.length ? messages.map((m, i) => (
+              <article key={i} className={`message ${m.role}`}>
+                <h3>{m.role === "student" ? "Student" : "Facilitator"}</h3>
+                <MarkdownBlock text={m.content} />
+              </article>
+            )) : (
+              <div className="empty-chat">
+                <span className="chat-glyph" aria-hidden="true">···</span>
+                <h3>Start with your idea.</h3>
+                <p>Describe a problem in your home or ask the facilitator a design question.</p>
+              </div>
+            )}
+          </div>
+          <div className="composer">
+            <textarea aria-label="Message to facilitator" placeholder="Message the facilitator…" rows={2} disabled={loading} value={studentMsg} onChange={(e) => setStudentMsg(e.target.value)} />
+            <button className="send" onClick={sendAndGetFacilitatorReply} disabled={loading || !model || !studentMsg.trim()}>Send</button>
+          </div>
+          <div className="actions">
+            <button className="reset" onClick={resetAll} disabled={loading}>Reset</button>
+            <button className="next" onClick={goNext} disabled={loading || !model || !nextStage}>
+              {loading ? "Working…" : nextStage ? `Next: ${nextStage.name}` : "Done"}
             </button>
           </div>
+        </section>
+      </div>
 
-          <div className="rounded-2xl border border-black/10 p-4 dark:border-white/15">
-            <div className="text-sm font-extrabold text-black dark:text-zinc-50">{stageTitle}</div>
-
-            <div className="mt-3 space-y-4">
-              {messages.length ? (
-                messages.map((m, i) => (
-                  <div
-                    key={i}
-                    className="rounded-xl border border-black/10 bg-white p-4 dark:border-white/15 dark:bg-black"
-                  >
-                    <div className="text-xs font-extrabold uppercase tracking-wide text-zinc-600 dark:text-zinc-400">
-                      {m.role === "student" ? "Student" : "Facilitator"}
-                    </div>
-                    <MarkdownBlock text={m.content} />
-                  </div>
-                ))
-              ) : (
-                <div className="text-sm text-zinc-600 dark:text-zinc-300">
-                  No messages yet. Type a question or answer to start.
-                </div>
-              )}
-            </div>
-
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-              <textarea
-                value={studentMsg}
-                onChange={(e) => setStudentMsg(e.target.value)}
-                placeholder="Type here… (Send = Facilitator replies instantly)"
-                rows={2}
-                className="flex-1 rounded-xl border border-black/10 bg-transparent px-3 py-2 text-black outline-none focus:ring-2 focus:ring-black/10 dark:border-white/15 dark:text-zinc-50 dark:focus:ring-white/10"
-                disabled={loading}
-              />
-              <button
-                onClick={sendAndGetFacilitatorReply}
-                className="inline-flex h-11 items-center justify-center rounded-full bg-black px-5 font-semibold text-white transition disabled:opacity-60 dark:bg-zinc-50 dark:text-black"
-                disabled={loading || !model}
-              >
-                {loading ? "..." : "Send"}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-8 grid gap-4">
-          <Card title="🧭 Planner" text={outputs.planner} />
-          <Card title="🔧 Engineer" text={outputs.engineer} />
-          <Card title="⚠️ Safety" text={outputs.safety} />
-        </div>
-      </main>
-    </div>
+      {Object.values(outputs).some(Boolean) && (
+        <section id="reports" aria-label="Design reports">
+          {stages.map(({ id, name }) => {
+            const report = id === "facilitator" ? undefined : outputs[id];
+            return report ? <article key={id} className="panel report"><h2>{name}</h2><MarkdownBlock text={report} /></article> : null;
+          })}
+        </section>
+      )}
+    </main>
   );
 }
