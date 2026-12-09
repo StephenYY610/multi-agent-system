@@ -176,52 +176,6 @@ function toFacilitatorMessages(title: string, brief: string, msgs: Msg[]) {
   ];
 }
 
-// Converts plain section lines into bullets if needed
-function normalizeMarkdown(raw: string) {
-  if (!raw) return raw;
-
-  const lines = raw.replace(/\r\n/g, "\n").split("\n");
-  const out: string[] = [];
-
-  let inSection = false;
-
-  for (const original of lines) {
-    const line = original.trimEnd();
-
-    // Keep existing headings/bullets/numbered lists
-    if (/^\s*#{1,6}\s+/.test(line) || /^\s*[-*]\s+/.test(line) || /^\s*\d+\.\s+/.test(line)) {
-      out.push(line);
-      inSection = true;
-      continue;
-    }
-
-    // Convert "1) Something" to heading
-    const secMatch = line.match(/^\s*(\d+)\s*[\)\.]\s*(.+)\s*$/);
-    if (secMatch) {
-      out.push("");
-      out.push(`## ${secMatch[1]}) ${secMatch[2]}`);
-      out.push("");
-      inSection = true;
-      continue;
-    }
-
-    // Blank line
-    if (line.trim() === "") {
-      out.push("");
-      continue;
-    }
-
-    // If inside sections, force bullets
-    if (inSection) {
-      out.push(`- ${line.trim()}`);
-    } else {
-      out.push(line.trim());
-    }
-  }
-
-  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-}
-
 async function callOpenAI(args: {
   model: string;
   temperature: number;
@@ -266,7 +220,7 @@ export async function POST(req: Request) {
         system: FACILITATOR_SYSTEM,
         messages: toFacilitatorMessages(title, brief, msgs),
       });
-      return Response.json({ facilitatorReply: normalizeMarkdown(raw) });
+      return Response.json({ facilitatorReply: raw });
     }
 
     const convo = stringifyConversation(msgs);
@@ -282,7 +236,7 @@ export async function POST(req: Request) {
           { role: "user", content: `Write the plan now.` },
         ],
       });
-      return Response.json({ planner: normalizeMarkdown(raw) });
+      return Response.json({ planner: raw });
     }
 
     if (stage === "engineer") {
@@ -297,7 +251,7 @@ export async function POST(req: Request) {
           { role: "user", content: `Explain how to build it now.` },
         ],
       });
-      return Response.json({ engineer: normalizeMarkdown(raw) });
+      return Response.json({ engineer: raw });
     }
 
     const raw = await callOpenAI({
@@ -313,7 +267,7 @@ export async function POST(req: Request) {
       ],
     });
 
-    return Response.json({ safety: normalizeMarkdown(raw) });
+    return Response.json({ safety: raw });
   } catch (e: any) {
     return Response.json({ error: e?.message ?? "Unknown error" }, { status: 500 });
   }

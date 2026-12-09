@@ -1,5 +1,14 @@
 import type { Metadata } from "next";
+import { Newsreader } from "next/font/google";
 import "./globals.css";
+
+const editorial = Newsreader({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  weight: "400",
+  display: "swap",
+  variable: "--font-editorial",
+});
 
 export const metadata: Metadata = {
   title: "Smart Home Design Studio | Multi-Agent Engineering",
@@ -8,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={editorial.variable}>
       <body>{children}</body>
     </html>
   );
